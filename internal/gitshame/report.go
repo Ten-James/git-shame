@@ -53,11 +53,23 @@ func buildAuthorStats(files []commitFile) ([]authorStats, authorStats) {
 		a.Deletes += file.Deletes
 		a.Files++
 		a.Commits[file.CommitSHA] = struct{}{}
+		if a.First.IsZero() || file.Date.Before(a.First) {
+			a.First = file.Date
+		}
+		if a.Last.IsZero() || file.Date.After(a.Last) {
+			a.Last = file.Date
+		}
 
 		total.Adds += file.Adds
 		total.Deletes += file.Deletes
 		total.Files++
 		total.Commits[file.CommitSHA] = struct{}{}
+		if total.First.IsZero() || file.Date.Before(total.First) {
+			total.First = file.Date
+		}
+		if total.Last.IsZero() || file.Date.After(total.Last) {
+			total.Last = file.Date
+		}
 	}
 
 	authors := make([]authorStats, 0, len(authorMap))
@@ -271,13 +283,17 @@ func printCommits(w io.Writer, commits []commitStats, limit int, width int) {
 }
 
 func bar(value, max, width int) string {
+	return barFloat(float64(value), float64(max), width)
+}
+
+func barFloat(value, max float64, width int) string {
 	if width <= 0 {
 		return ""
 	}
 	if max == 0 {
 		return ""
 	}
-	n := value * width / max
+	n := int(value * float64(width) / max)
 	if n == 0 && value > 0 {
 		n = 1
 	}

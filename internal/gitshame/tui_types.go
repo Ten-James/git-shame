@@ -35,7 +35,8 @@ type tuiState struct {
 	status         string
 	activeAuthor   string
 	activeCommit   string
-	authorSortName bool
+	authorSortMode int
+	authorScaleAge bool
 	commitSortSize bool
 	pathSortMode   int
 	expandedPaths  map[string]struct{}
@@ -88,6 +89,12 @@ const (
 	pathSortChanges = iota
 	pathSortName
 	pathSortFolder
+)
+
+const (
+	authorSortScore = iota
+	authorSortName
+	authorSortTenure
 )
 
 var (

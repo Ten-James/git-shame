@@ -114,10 +114,10 @@ func (m tuiState) tabs() string {
 
 func (m tuiState) authorsView() string {
 	authors := m.currentAuthors()
-	max := 0
+	maxScore := 0.0
 	for _, a := range authors {
-		if a.Changes() > max {
-			max = a.Changes()
+		if score := m.authorScore(a); score > maxScore {
+			maxScore = score
 		}
 	}
 	rows := m.visibleRows()
@@ -130,18 +130,33 @@ func (m tuiState) authorsView() string {
 		if _, ok := m.selectedUsers[a.Name]; ok {
 			mark = "*"
 		}
-		line := fmt.Sprintf("%s %3d  %-*s %9d  %s %-8d %s %-8d %s",
-			mark,
-			i+1,
-			nameWidth,
-			truncate(a.Name, nameWidth),
-			a.Changes(),
-			addStyle.Render("+"),
-			a.Adds,
-			deleteStyle.Render("-"),
-			a.Deletes,
-			visualBar(a.Changes(), max, m.width-nameWidth-43),
-		)
+		var line string
+		if m.authorScaleAge {
+			score := m.authorScore(a)
+			line = fmt.Sprintf("%s %3d  %-*s %9d  %-10s %-10s %s",
+				mark,
+				i+1,
+				nameWidth,
+				truncate(a.Name, nameWidth),
+				a.Changes(),
+				dateLabel(a.First),
+				dateLabel(a.Last),
+				visualBarFloat(score, maxScore, m.width-nameWidth-54),
+			)
+		} else {
+			line = fmt.Sprintf("%s %3d  %-*s %9d  %s %-8d %s %-8d %s",
+				mark,
+				i+1,
+				nameWidth,
+				truncate(a.Name, nameWidth),
+				a.Changes(),
+				addStyle.Render("+"),
+				a.Adds,
+				deleteStyle.Render("-"),
+				a.Deletes,
+				visualBarFloat(float64(a.Changes()), maxScore, m.width-nameWidth-43),
+			)
+		}
 		b.WriteString(m.renderRow(i, line))
 	}
 	return b.String()
@@ -312,11 +327,11 @@ func (m tuiState) footer() string {
 	help := "tab/h/l tabs  j/k move  pgup/pgdown jump  c copy CLI  q quit"
 	switch m.view {
 	case viewAuthors:
-		sortMode := "changes"
-		if m.authorSortName {
-			sortMode = "name"
+		scaleMode := "changes"
+		if m.authorScaleAge {
+			scaleMode = "time"
 		}
-		help += "  enter show files  space select  J join selected  s sort:" + sortMode
+		help += "  enter show files  space select  J join selected  s sort:" + m.authorSortLabel() + "  S scale:" + scaleMode
 	case viewPaths:
 		if m.pathSortMode == pathSortChanges {
 			help += "  / filter glob  x hide selected file  s sort:" + pathSortModeName(m.pathSortMode)

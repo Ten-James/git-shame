@@ -61,11 +61,64 @@ func TestBuildReportSortsAuthorsAndBucketsTimeline(t *testing.T) {
 	if rep.Authors[0].Name != "Bob" {
 		t.Fatalf("expected Bob first, got %q", rep.Authors[0].Name)
 	}
+	if rep.Authors[0].First.Format("2006-01-02") != "2026-05-10" || rep.Authors[0].Last.Format("2006-01-02") != "2026-05-10" {
+		t.Fatalf("unexpected Bob date range: %#v", rep.Authors[0])
+	}
 	if len(rep.Timeline) != 2 || rep.Timeline[0].Label != "2026-04" || rep.Timeline[1].Label != "2026-05" {
 		t.Fatalf("unexpected timeline: %#v", rep.Timeline)
 	}
 	if len(rep.Commits) != 2 || rep.Commits[0].SHA != "b" || rep.Commits[0].Changes() != 6 {
 		t.Fatalf("unexpected commits: %#v", rep.Commits)
+	}
+}
+
+func TestAuthorScoreScalesByActiveDays(t *testing.T) {
+	first := mustTime(t, "2026-05-01T00:00:00+02:00")
+	last := mustTime(t, "2026-05-11T00:00:00+02:00")
+	m := tuiState{authorScaleAge: true}
+
+	score := m.authorScore(authorStats{Adds: 100, First: first, Last: last})
+	if score != 10 {
+		t.Fatalf("score = %v, want 10", score)
+	}
+}
+
+func TestCurrentAuthorsSortsByScaledScore(t *testing.T) {
+	first := mustTime(t, "2026-05-01T00:00:00+02:00")
+	last := mustTime(t, "2026-05-11T00:00:00+02:00")
+	m := tuiState{
+		authorScaleAge: true,
+		report: report{
+			Authors: []authorStats{
+				{Name: "Slow", Adds: 100, First: first, Last: last},
+				{Name: "Fast", Adds: 20, First: first, Last: first},
+			},
+		},
+	}
+
+	authors := m.currentAuthors()
+	if authors[0].Name != "Fast" {
+		t.Fatalf("expected Fast first by scaled score, got %#v", authors)
+	}
+}
+
+func TestCurrentAuthorsSortsByTimeOnProject(t *testing.T) {
+	first := mustTime(t, "2026-05-01T00:00:00+02:00")
+	last := mustTime(t, "2026-05-11T00:00:00+02:00")
+	m := tuiState{
+		authorScaleAge: true,
+		authorSortMode: authorSortTenure,
+		report: report{
+			Authors: []authorStats{
+				{Name: "Short", Adds: 100, First: first, Last: first},
+				{Name: "Long", Adds: 1, First: first, Last: last},
+			},
+		},
+	}
+
+	authors := m.currentAuthors()
+	if authors[0].Name != "Long" {
+		t.Fatalf("expected Long first by time on project, got %#v", authors)
 	}
 }
 

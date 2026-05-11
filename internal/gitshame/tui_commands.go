@@ -250,14 +250,16 @@ func (m tuiState) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		case "s":
 			if m.view == viewAuthors {
-				m.authorSortName = !m.authorSortName
+				if m.authorScaleAge {
+					m.authorSortMode = (m.authorSortMode + 1) % 3
+				} else if m.authorSortMode == authorSortName {
+					m.authorSortMode = authorSortScore
+				} else {
+					m.authorSortMode = authorSortName
+				}
 				m.cursor = 0
 				m.offset = 0
-				if m.authorSortName {
-					m.status = "authors sorted by name"
-				} else {
-					m.status = "authors sorted by changes"
-				}
+				m.status = "authors sorted by " + m.authorSortLabel()
 			} else if m.view == viewPaths {
 				m.pathSortMode = (m.pathSortMode + 1) % 3
 				m.cursor = 0
@@ -271,6 +273,21 @@ func (m tuiState) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					m.status = "commits sorted by size"
 				} else {
 					m.status = "commits sorted by history"
+				}
+			}
+			return m, nil
+		case "S":
+			if m.view == viewAuthors {
+				m.authorScaleAge = !m.authorScaleAge
+				if !m.authorScaleAge && m.authorSortMode == authorSortTenure {
+					m.authorSortMode = authorSortScore
+				}
+				m.cursor = 0
+				m.offset = 0
+				if m.authorScaleAge {
+					m.status = "authors scaled by active time"
+				} else {
+					m.status = "authors scaled by total changes"
 				}
 			}
 			return m, nil

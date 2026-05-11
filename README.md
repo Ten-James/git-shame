@@ -12,6 +12,7 @@
 - an interactive filter command bar with live preview before applying a glob
 - author selection in the UI so multiple accounts can be joined and copied as a reusable CLI
 - author drilldown for seeing that author's most changed files
+- author scale toggle between total changes and changes normalized by active time, with first/last commit dates
 - parallel aggregation of author, timeline, and path stats after git history is parsed
 - collapsible path tree with folder-level exclude
 - paths sorting by flat changed files, tree by name, or tree with folders first
@@ -51,6 +52,8 @@ git-shame --no-tui --limit 10
 - `/`, `f` on paths: type an exclude glob/prefix and preview the effect before applying
 - `space`: select an author in the authors tab
 - `enter` on authors: show that author's files ordered by most changes
+- `s` on authors: switch sorting between changes/scaled, time on project, and name
+- `S` on authors: switch scale between total changes and active-time-normalized changes
 - `enter` on paths: open or close a folder
 - `s` on paths: switch between flat changes, tree by name, and tree with folders first
 - `x` on commits: hide the selected commit in the current session

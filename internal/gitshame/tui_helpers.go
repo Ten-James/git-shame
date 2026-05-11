@@ -184,18 +184,79 @@ func (m tuiState) barWidth(reserved int) int {
 }
 
 func visualBar(value, maxValue, width int) string {
-	return barStyle.Render(bar(value, maxValue, width))
+	return visualBarFloat(float64(value), float64(maxValue), width)
+}
+
+func visualBarFloat(value, maxValue float64, width int) string {
+	return barStyle.Render(barFloat(value, maxValue, width))
 }
 
 func (m tuiState) currentAuthors() []authorStats {
-	if !m.authorSortName {
+	if m.authorSortMode == authorSortScore && !m.authorScaleAge {
 		return m.report.Authors
 	}
 	authors := append([]authorStats(nil), m.report.Authors...)
 	sort.Slice(authors, func(i, j int) bool {
-		return strings.ToLower(authors[i].Name) < strings.ToLower(authors[j].Name)
+		switch m.authorSortMode {
+		case authorSortName:
+			return strings.ToLower(authors[i].Name) < strings.ToLower(authors[j].Name)
+		case authorSortTenure:
+			left := authorActiveDays(authors[i])
+			right := authorActiveDays(authors[j])
+			if left == right {
+				return authors[i].Name < authors[j].Name
+			}
+			return left > right
+		default:
+			left := m.authorScore(authors[i])
+			right := m.authorScore(authors[j])
+			if left == right {
+				return authors[i].Name < authors[j].Name
+			}
+			return left > right
+		}
 	})
 	return authors
+}
+
+func (m tuiState) authorSortLabel() string {
+	switch m.authorSortMode {
+	case authorSortName:
+		return "name"
+	case authorSortTenure:
+		return "time-on-project"
+	default:
+		if m.authorScaleAge {
+			return "scaled"
+		}
+		return "changes"
+	}
+}
+
+func (m tuiState) authorScore(author authorStats) float64 {
+	if !m.authorScaleAge {
+		return float64(author.Changes())
+	}
+	days := authorActiveDays(author)
+	return float64(author.Changes()) / days
+}
+
+func authorActiveDays(author authorStats) float64 {
+	if author.First.IsZero() || author.Last.IsZero() {
+		return 1
+	}
+	days := author.Last.Sub(author.First).Hours() / 24
+	if days < 1 {
+		return 1
+	}
+	return days
+}
+
+func dateLabel(t time.Time) string {
+	if t.IsZero() {
+		return "-"
+	}
+	return t.Local().Format("2006-01-02")
 }
 
 func (m tuiState) currentCommits() []commitStats {

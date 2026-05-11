@@ -38,6 +38,8 @@ type authorStats struct {
 	Adds    int
 	Deletes int
 	Files   int
+	First   time.Time
+	Last    time.Time
 }
 
 type bucketStats struct {
